@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+xlink_case*/work/*
+!xlink_case*/work/.keep
