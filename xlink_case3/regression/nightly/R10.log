@@ -1,0 +1,15 @@
+==== NIGHTLY REGRESSION  block: pwm_hb   started 2026-12-02 02:19:07
+test     : R10
+commit   : 9c41e7a (PWM-129: refactor dead-time counter)
+host     : ws-109
+---- simulator output ----
+Compiling tb/tb_pwm_hb.v rtl/pwm_hb.v ... done
+Simulation started (+TEST=R10)
+       dead-time HS->LS: expected 2 cycles, got 1 (duty=76 deadtime=1, t=3376000 ps)
+       dead-time LS->HS: expected 2 cycles, got 1 (duty=76 deadtime=1, t=5176000 ps)
+       dead-time HS->LS: expected 2 cycles, got 1 (duty=76 deadtime=1, t=5936000 ps)
+[FAIL] R10_random_duty_deadtime  (32 errors)
+------------------------------------------------------------
+RESULT: FAIL  (0/1 tests passed, 32 errors)
+------------------------------------------------------------
+---- end (exit 1) ----

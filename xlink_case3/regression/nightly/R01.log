@@ -1,0 +1,12 @@
+==== NIGHTLY REGRESSION  block: pwm_hb   started 2026-12-02 02:10:07
+test     : R01
+commit   : 9c41e7a (PWM-129: refactor dead-time counter)
+host     : ws-112
+---- simulator output ----
+Compiling tb/tb_pwm_hb.v rtl/pwm_hb.v ... done
+Simulation started (+TEST=R01)
+[PASS] R01_outputs_off_in_reset
+------------------------------------------------------------
+RESULT: PASS  (1/1 tests passed)
+------------------------------------------------------------
+---- end (exit 0) ----

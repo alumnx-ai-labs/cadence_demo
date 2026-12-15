@@ -1,0 +1,17 @@
+NIGHTLY REGRESSION SUMMARY   block: pwm_hb   2026-12-02   commit 9c41e7a
+previous night (2026-12-01, commit 51aa0c2): 10 of 10 passed
+
+test                           status     first message
+R01_outputs_off_in_reset       PASS       
+R02_duty25_deadtime2           FAIL       dead-time HS->LS: expected 3 cycles, got 2 (duty=64 deadtime=2, t=3266000 p
+R03_duty50_deadtime2           FAIL       dead-time HS->LS: expected 3 cycles, got 2 (duty=128 deadtime=2, t=3906000 
+R04_duty75_deadtime2           FAIL       dead-time HS->LS: expected 3 cycles, got 2 (duty=192 deadtime=2, t=4546000 
+R05_deadtime0                  FAIL       dead-time HS->LS: expected 1 cycles, got 16 (duty=128 deadtime=0, t=4046000
+R06_deadtime4                  FAIL       dead-time HS->LS: expected 5 cycles, got 4 (duty=128 deadtime=4, t=3926000 
+R07_deadtime8                  FAIL       dead-time HS->LS: expected 9 cycles, got 8 (duty=128 deadtime=8, t=3966000 
+R08_duty0_no_high_side         NO RESULT  terminated by scheduler: host ws-117 stopped responding
+R09_enable_gating              NO RESULT  terminated by scheduler: host ws-117 stopped responding
+R10_random_duty_deadtime       FAIL       dead-time HS->LS: expected 2 cycles, got 1 (duty=76 deadtime=1, t=3376000 p
+R11_duty0_low_side             FAIL       duty=0: LS is on, expected LS off (t=6256000 ps)
+
+passed: 1 of 11   failed: 8   no result: 2

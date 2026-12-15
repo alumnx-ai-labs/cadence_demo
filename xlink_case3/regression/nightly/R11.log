@@ -1,0 +1,15 @@
+==== NIGHTLY REGRESSION  block: pwm_hb   started 2026-12-02 02:20:07
+test     : R11
+commit   : 9c41e7a (PWM-129: refactor dead-time counter)
+host     : ws-121
+---- simulator output ----
+Compiling tb/tb_pwm_hb.v rtl/pwm_hb.v ... done
+Simulation started (+TEST=R11)
+       duty=0: LS is on, expected LS off (t=6256000 ps)
+       duty=0: LS is on, expected LS off (t=6266000 ps)
+       duty=0: LS is on, expected LS off (t=6276000 ps)
+[FAIL] R11_duty0_low_side  (300 errors)
+------------------------------------------------------------
+RESULT: FAIL  (0/1 tests passed, 300 errors)
+------------------------------------------------------------
+---- end (exit 1) ----

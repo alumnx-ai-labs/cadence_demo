@@ -1,0 +1,113 @@
+Case Study 1 - every edit, ready to copy and paste
+File you edit: mywork\xlink_csr.v   (open it from the VS Code Explorer)
+In VS Code use Ctrl+F to find each FIND text. Keep the two leading spaces.
+If anything goes wrong, compare with guide\after_edits_1_to_5.v, after_fix_1.v, final.v
+
+========================================================================
+EDIT 1 - new version number in the ID register (line 31)
+========================================================================
+FIND this:
+  localparam [31:0] ID_VALUE = 32'h584C_0100;
+
+REPLACE it with:
+  localparam [31:0] ID_VALUE = 32'h584C_0101;
+
+========================================================================
+EDIT 2 - addresses of the 3 new registers (line 35)
+========================================================================
+FIND this:
+  localparam [7:0] A_STATUS = 8'h08;
+
+REPLACE it with:
+  localparam [7:0] A_STATUS = 8'h08;
+  localparam [7:0] A_TIMEOUT = 8'h0C;
+  localparam [7:0] A_INT_STS = 8'h10;
+  localparam [7:0] A_INT_EN  = 8'h14;
+
+========================================================================
+EDIT 3 - the new logic: TIMEOUT register, idle counter, INT_STATUS, INT_EN (line 48)
+========================================================================
+Paste the whole block just ABOVE the line '// ---------------- APB read mux + error'.
+FIND this:
+  // ---------------- APB read mux + error ----------------
+
+REPLACE it with:
+  // ---------------- TIMEOUT register (RW, reset 1000) ----------------
+  reg [15:0] timeout_q;
+  always @(posedge pclk or negedge presetn) begin
+    if (!presetn)                          timeout_q <= 16'd1000;
+    else if (wr_en && paddr == A_TIMEOUT)  timeout_q <= pwdata[15:0];
+  end
+
+  // ---------------- idle counter: counts quiet cycles ----------------
+  wire       cnt_run = link_en & link_up & ~rx_activity & (timeout_q != 16'd0);
+  reg [15:0] idle_cnt;
+  wire       tmo_evt = cnt_run & (idle_cnt == timeout_q - 16'd1);
+  always @(posedge pclk or negedge presetn) begin
+    if (!presetn)      idle_cnt <= 16'd0;
+    else if (!cnt_run) idle_cnt <= 16'd0;
+    else if (tmo_evt)  idle_cnt <= 16'd0;
+    else               idle_cnt <= idle_cnt + 16'd1;
+  end
+
+  // ---------------- INT_STATUS (write 1 to clear) and INT_EN ----------------
+  reg int_sts_q, int_en_q;
+  wire clr = wr_en & (paddr == A_INT_STS);
+  always @(posedge pclk or negedge presetn) begin
+    if (!presetn)     int_sts_q <= 1'b0;
+    else if (clr)     int_sts_q <= 1'b0;
+    else if (tmo_evt) int_sts_q <= 1'b1;
+  end
+  always @(posedge pclk or negedge presetn) begin
+    if (!presetn)                         int_en_q <= 1'b0;
+    else if (wr_en && paddr == A_INT_EN)  int_en_q <= pwdata[0];
+  end
+
+  // ---------------- APB read mux + error ----------------
+
+========================================================================
+EDIT 4 - make the new registers readable (in the read mux)
+========================================================================
+FIND this:
+      A_STATUS: prdata = {31'h0, link_up};
+
+REPLACE it with:
+      A_STATUS: prdata = {31'h0, link_up};
+      A_TIMEOUT: prdata = {16'h0, timeout_q};
+      A_INT_STS: prdata = {31'h0, int_sts_q};
+      A_INT_EN:  prdata = {31'h0, int_en_q};
+
+========================================================================
+EDIT 5 - drive the interrupt output (second-last line)
+========================================================================
+FIND this:
+  assign irq    = 1'b0;   // no interrupt sources in v1.0
+
+REPLACE it with:
+  assign irq    = int_sts_q & int_en_q;
+
+Save (Ctrl+S). Run the tests: expect 10/13, F09 F11 F13 fail.
+
+========================================================================
+FIX 1 - bug 1: only a written 1 may clear the flag (W1C)
+========================================================================
+FIND this:
+  wire clr = wr_en & (paddr == A_INT_STS);
+
+REPLACE it with:
+  wire clr = wr_en & (paddr == A_INT_STS) & pwdata[0];
+
+Save. Run the tests again: expect 12/13, only F11 fails.
+
+========================================================================
+FIX 2 - bug 2: a new timeout must beat a same-cycle clear (swap the two lines)
+========================================================================
+FIND this:
+    else if (clr)     int_sts_q <= 1'b0;
+    else if (tmo_evt) int_sts_q <= 1'b1;
+
+REPLACE it with:
+    else if (tmo_evt) int_sts_q <= 1'b1;
+    else if (clr)     int_sts_q <= 1'b0;
+
+Save. Run the tests again: expect RESULT: PASS (13/13 tests passed).

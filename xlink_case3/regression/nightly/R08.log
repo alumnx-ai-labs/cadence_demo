@@ -1,0 +1,10 @@
+==== NIGHTLY REGRESSION  block: pwm_hb   started 2026-12-02 02:17:07
+test     : R08
+commit   : 9c41e7a (PWM-129: refactor dead-time counter)
+host     : ws-117
+---- simulator output ----
+Compiling tb/tb_pwm_hb.v rtl/pwm_hb.v ... done
+Simulation started (+TEST=R08)
+Killed
+ERROR: job 88217 terminated by scheduler: execution host ws-117 stopped responding (exit 137)
+---- end (exit 137) ----

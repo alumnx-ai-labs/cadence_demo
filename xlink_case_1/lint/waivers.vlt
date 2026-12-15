@@ -1,0 +1,4 @@
+`verilator_config
+// Team lint waivers (reviewed and approved by the IP lead)
+// W-001: only the low bits of PWDATA are used by these registers; upper bits are reserved.
+lint_off -rule UNUSEDSIGNAL -file "*xlink_csr.v" -match "*pwdata*"

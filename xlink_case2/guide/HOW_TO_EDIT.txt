@@ -1,0 +1,50 @@
+Case Study 2 - every edit, ready to copy and paste
+Files you edit: mywork\tests.vh (the tests) and mywork\fifo4.v (the design, for the fixes)
+In VS Code use Ctrl+F to find text, Ctrl+S to save.
+If anything goes wrong, compare with the files in this guide folder:
+  tests_after_targeted_1.vh, tests_all.vh, after_fix_1_fifo4.v, final_fifo4.v
+
+========================================================================
+TARGETED TESTS 1 - paste at the END of mywork\tests.vh
+========================================================================
+    // ===== Targeted tests 1: the two boundary cases =====
+    do_reset; cyc(0,1,0);                                       done("B1_read_when_empty_is_ignored");
+    do_reset; for (i = 0; i < 4; i = i + 1) cyc(1,0,8'h50 + i);
+    cyc(1,0,8'h99); for (i = 0; i < 4; i = i + 1) cyc(0,1,0);   done("B2_write_when_full_is_ignored");
+
+Save. Run the tests: expect B1 and B2 to FAIL, coverage 12 of 18.
+
+========================================================================
+FIX 1 - in mywork\fifo4.v: a write when full must be ignored
+========================================================================
+FIND this:
+  wire do_wr = wr_en;
+
+REPLACE it with:
+  wire do_wr = wr_en & ~full;
+
+Save. Run the tests: expect only B1 to fail.
+
+========================================================================
+FIX 2 - in mywork\fifo4.v: a read when empty must be ignored
+========================================================================
+FIND this:
+  wire do_rd = rd_en;
+
+REPLACE it with:
+  wire do_rd = rd_en & ~empty;
+
+Save. Run the tests: expect 5 of 5 pass, coverage 12 of 18.
+
+========================================================================
+TARGETED TESTS 2 - paste at the END of mywork\tests.vh
+========================================================================
+    // ===== Targeted tests 2: the remaining gaps =====
+    do_reset; for (i = 0; i < 4; i = i + 1) cyc(1,0,8'h60 + i);
+    cyc(1,1,8'hA1); for (i = 0; i < 4; i = i + 1) cyc(0,1,0);   done("B3_read_and_write_together_full");
+    do_reset; cyc(1,1,8'hB1); cyc(0,1,0);                       done("B4_read_and_write_together_empty");
+    do_reset; cyc(1,0,8'hB2); cyc(1,1,8'hB3); cyc(0,1,0);       done("B5_read_and_write_together_half_full");
+    do_reset; cyc(1,0,8'h00); cyc(1,0,8'hFF); cyc(0,1,0); cyc(0,1,0); done("B6_extreme_data_values");
+    do_reset; cyc(1,0,8'h77); do_reset; idle;                   done("B7_reset_with_data_stored");
+
+Save. Run the tests: expect 10 of 10 pass, coverage 18 of 18.

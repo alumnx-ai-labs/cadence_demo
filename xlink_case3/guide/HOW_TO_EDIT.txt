@@ -1,0 +1,24 @@
+Case Study 3 - the two fixes, ready to copy and paste
+Work on copies in mywork (see the slides). Use Ctrl+F in VS Code to find, Ctrl+S to save.
+Checkpoints: guide\pwm_hb_fixed.v and guide\tb_pwm_hb_fixed.v
+
+========================================================================
+FIX 1 (design bug, PWM-118 came back) - in mywork\pwm_hb.v
+========================================================================
+FIND this:
+      if (edge_)          dt <= deadtime - 4'd1;
+
+REPLACE it with:
+      if (edge_)          dt <= deadtime;
+
+========================================================================
+FIX 2 (testbench bug, test R11) - in mywork\tb_pwm_hb.v
+========================================================================
+FIND this:
+        if (ls) begin errs = errs + 1; if (errs <= 3) $display("       duty=0: LS is on, expected LS off (t=%0t ps)", $time); end
+
+REPLACE it with:
+        if (!ls) begin errs = errs + 1; if (errs <= 3) $display("       duty=0: LS is off, expected LS on (t=%0t ps)", $time); end
+
+Save both files. Run:  py regress.py --design mywork\pwm_hb.v --tb mywork\tb_pwm_hb.v --out regression\mine
+Expected: RESULT: 11 of 11 tests passed
