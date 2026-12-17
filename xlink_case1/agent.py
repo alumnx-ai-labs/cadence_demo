@@ -267,7 +267,7 @@ class ReplayClient:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=os.environ.get("AGENT_MODEL", "claude-opus-5-5"))
+    ap.add_argument("--model", default=os.environ.get("AGENT_MODEL", "claude-haiku-5-5"))
     ap.add_argument("--seed", help="start from this RTL instead of the released v1.0")
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--max-turns", type=int, default=25)

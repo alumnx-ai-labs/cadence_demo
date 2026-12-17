@@ -180,7 +180,7 @@ def run_agent(client, model, max_turns):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=os.environ.get("AGENT_MODEL", "claude-opus-5-5"))
+    ap.add_argument("--model", default=os.environ.get("AGENT_MODEL", "claude-haiku-5-5"))
     ap.add_argument("--max-turns", type=int, default=30)
     ap.add_argument("--no-prompt", action="store_true")
     ap.add_argument("--check", action="store_true")

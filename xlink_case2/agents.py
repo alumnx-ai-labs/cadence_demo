@@ -203,7 +203,7 @@ def prepare(design):
 def main():
     global CLIENT, MODEL
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=os.environ.get("AGENT_MODEL", "claude-opus-5-5"))
+    ap.add_argument("--model", default=os.environ.get("AGENT_MODEL", "claude-haiku-5-5"))
     ap.add_argument("--design", default="rtl/fifo4.v", help="design to verify")
     ap.add_argument("--max-turns", type=int, default=30)
     ap.add_argument("--no-prompt", action="store_true")
