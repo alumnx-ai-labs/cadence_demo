@@ -22,6 +22,25 @@ import argparse, difflib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 from types import SimpleNamespace
 
+def _load_dotenv():
+    """Load KEY=VALUE lines from the repo-root .env without overriding real env vars or empty values."""
+    p = Path(__file__).resolve().parent.parent / ".env"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            k, sep, v = line.strip().partition("=")
+            if sep and not k.startswith("#") and v.strip():
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+_load_dotenv()
+
+# Optional LangSmith tracing: set LANGSMITH_TRACING=true and LANGSMITH_API_KEY to turn it on.
+# Without the package or the env vars, these are no-ops.
+try:
+    from langsmith import traceable
+    from langsmith.wrappers import wrap_anthropic
+except ImportError:
+    def traceable(*_a, **_k): return lambda f: f
+    def wrap_anthropic(c): return c
+
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
 RTL_RELEASED = ROOT / "rtl" / "xlink_csr.v"          # v1.0, what customers have today
@@ -173,6 +192,7 @@ def t_submit_for_review(summary):
 TOOLS = {"read_file": t_read_file, "write_rtl": t_write_rtl, "run_lint": t_run_lint,
          "run_regression": t_run_regression, "run_synthesis": t_run_synthesis,
          "submit_for_review": t_submit_for_review}
+TOOLS = {k: traceable(run_type="tool", name=k)(v) for k, v in TOOLS.items()}
 NOARGS = {"type": "object", "properties": {}}
 TOOL_SCHEMAS = [
     {"name": "read_file", "description": "Read the ticket, the spec, the current RTL, the regression testbench (read-only) or the lint waivers.",
@@ -203,6 +223,7 @@ How to work:
 # ============================================================================
 # 2. AGENT LOOP
 # ============================================================================
+@traceable(run_type="chain", name="xlink_case1_feature_agent")
 def run_agent(client, model, user_msg, max_turns):
     messages, log = [{"role": "user", "content": user_msg}], []
     for turn in range(1, max_turns + 1):
@@ -288,7 +309,7 @@ def main():
         banner("OFFLINE REPLAY - recorded Claude replies, REAL Verilator / Icarus / Yosys runs")
     else:
         import anthropic
-        client = anthropic.Anthropic()
+        client = wrap_anthropic(anthropic.Anthropic())
         banner(f"XLINK-1427 FEATURE AGENT   model={a.model}   start={'seed: ' + a.seed if a.seed else 'released v1.0'}")
 
     t0 = time.time()

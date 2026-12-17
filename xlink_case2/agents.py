@@ -22,6 +22,25 @@ Options: --model <id>   --max-turns N   --no-prompt
 import argparse, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
+def _load_dotenv():
+    """Load KEY=VALUE lines from the repo-root .env without overriding real env vars or empty values."""
+    p = Path(__file__).resolve().parent.parent / ".env"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            k, sep, v = line.strip().partition("=")
+            if sep and not k.startswith("#") and v.strip():
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+_load_dotenv()
+
+# Optional LangSmith tracing: set LANGSMITH_TRACING=true and LANGSMITH_API_KEY to turn it on.
+# Without the package or the env vars, these are no-ops.
+try:
+    from langsmith import traceable
+    from langsmith.wrappers import wrap_anthropic
+except ImportError:
+    def traceable(*_a, **_k): return lambda f: f
+    def wrap_anthropic(c): return c
+
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
 TB = ROOT / "tb" / "tb_fifo4.v"
@@ -118,6 +137,7 @@ def t_submit_bug_report(report):
 
 TOOLS = {"read_file": t_read_file, "write_tests": t_write_tests, "run_tests": t_run_tests,
          "ask_coverage_analyst": t_ask_coverage_analyst, "submit_bug_report": t_submit_bug_report}
+TOOLS = {k: traceable(run_type="tool", name=k)(v) for k, v in TOOLS.items()}
 TOOL_SCHEMAS = [
     {"name": "read_file", "description": "Read one project file.",
      "input_schema": {"type": "object", "properties": {"path": {"type": "string", "enum": list(READABLE)}}, "required": ["path"]}},
@@ -149,6 +169,7 @@ How to work:
 # ============================================================================
 # 2. AGENT LOOP
 # ============================================================================
+@traceable(run_type="chain", name="xlink_case2_test_writer_agent")
 def run_writer(user_msg, max_turns):
     messages, log = [{"role": "user", "content": user_msg}], []
     for turn in range(1, max_turns + 1):
@@ -212,7 +233,7 @@ def main():
     for f in ("tests.vh", "BUG_REPORT.md", "run_log.json", "sim.vvp", "wave.vcd"): (WORK / f).unlink(missing_ok=True)
     prepare(a.design)
     import anthropic
-    CLIENT = anthropic.Anthropic()
+    CLIENT = wrap_anthropic(anthropic.Anthropic())
     banner(f"VER-1430 VERIFICATION AGENTS   model={MODEL}   design={a.design}")
     t0 = time.time()
     log = run_writer("You have been assigned ticket VER-1430. Verify the camera FIFO. work/tests.vh is empty.", a.max_turns)

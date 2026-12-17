@@ -46,12 +46,40 @@ Requires Python 3.10 or newer (tested with 3.14).
 cd /d "<path to this repo>"
 py -m venv .venv
 .venv\Scripts\activate.bat
-python -m pip install anthropic matplotlib
+python -m pip install anthropic matplotlib langsmith
 ```
 
 A venv cannot be copied between machines; recreate it on each one.
 
-### 3. Every new terminal
+### 3. API keys and LangSmith tracing (.env)
+
+```
+copy .env.example .env
+```
+
+Edit `.env` and fill in `ANTHROPIC_API_KEY`. The three agents read this file automatically; real environment variables take priority. `.env` is git-ignored.
+
+LangSmith tracing is optional. To trace a run (model calls, tool calls and the agent loop show up in the LangSmith project `cadence-demo`), set in `.env`:
+
+```
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=lsv2_...
+```
+
+With tracing off or no key, the agents behave exactly as before. `.env.example` ships with tracing set to `false`, so remember to switch it to `true` in your own `.env`.
+
+After a run, open the `cadence-demo` project at https://smith.langchain.com. Each run appears as one trace named `xlink_case1_feature_agent`, `xlink_case2_test_writer_agent` or `xlink_case3_triage_agent`, with the model calls and tool calls nested under it.
+
+Running a case for real calls the Anthropic API and uses credits, for example:
+
+```
+cd xlink_case3
+python triage_agent.py --no-prompt
+```
+
+If a run crashes with `UnicodeEncodeError ... charmap` (a terminal that is not using UTF-8, for example when output is piped), run `set PYTHONIOENCODING=utf-8` first and retry.
+
+### 4. Every new terminal
 
 Order matters: activate OSS CAD first, then the venv, so the venv's `python` comes first on PATH.
 
@@ -63,7 +91,7 @@ cd /d "<path to this repo>"
 
 Then use `python` (not `py`).
 
-### 4. Verify each case
+### 5. Verify each case
 
 ```
 cd xlink_case1

@@ -14,6 +14,25 @@ Options: --model <id>   --max-turns N   --no-prompt
 import argparse, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
+def _load_dotenv():
+    """Load KEY=VALUE lines from the repo-root .env without overriding real env vars or empty values."""
+    p = Path(__file__).resolve().parent.parent / ".env"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            k, sep, v = line.strip().partition("=")
+            if sep and not k.startswith("#") and v.strip():
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+_load_dotenv()
+
+# Optional LangSmith tracing: set LANGSMITH_TRACING=true and LANGSMITH_API_KEY to turn it on.
+# Without the package or the env vars, these are no-ops.
+try:
+    from langsmith import traceable
+    from langsmith.wrappers import wrap_anthropic
+except ImportError:
+    def traceable(*_a, **_k): return lambda f: f
+    def wrap_anthropic(c): return c
+
 ROOT = Path(__file__).resolve().parent
 NIGHT = ROOT / "regression" / "nightly"
 TICKETS = ROOT / "tickets"
@@ -95,6 +114,7 @@ def t_finish(triage_table):
 TOOLS = {"list_failures": t_list_failures, "read_log": t_read_log, "search_logs": t_search_logs,
          "search_past_tickets": t_search_past_tickets, "read_past_ticket": t_read_past_ticket, "read_file": t_read_file,
          "rerun_test": t_rerun_test, "draft_ticket": t_draft_ticket, "finish": t_finish}
+TOOLS = {k: traceable(run_type="tool", name=k)(v) for k, v in TOOLS.items()}
 S = lambda **p: {"type": "object", "properties": p, "required": list(p)}
 TOOL_SCHEMAS = [
     {"name": "list_failures", "description": "Read the nightly summary: every test, its status and first message.", "input_schema": S()},
@@ -130,6 +150,7 @@ How to work:
 # ============================================================================
 # 2. AGENT LOOP
 # ============================================================================
+@traceable(run_type="chain", name="xlink_case3_triage_agent")
 def run_agent(client, model, max_turns):
     messages, log = [{"role": "user", "content": "Triage last night's regression (regression/nightly)."}], []
     for turn in range(1, max_turns + 1):
@@ -179,7 +200,7 @@ def main():
         return
     shutil.rmtree(WORK / "drafts", ignore_errors=True); (WORK / "TRIAGE.md").unlink(missing_ok=True)
     import anthropic
-    client = anthropic.Anthropic()
+    client = wrap_anthropic(anthropic.Anthropic())
     banner(f"TRIAGE AGENT   model={a.model}   regression/nightly")
     t0 = time.time()
     log = run_agent(client, a.model, a.max_turns)
